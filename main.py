@@ -162,6 +162,31 @@ def build_system_prompt(user_id):
     return base_prompt + memory_section
 
 # ── AI 응답 ───────────────────────────────────────────────────
+    # 응답 처리 함수 추가: 텍스트 블록만 추출, 텍스트 미반환시 응답 유형과 종료 사유를 오류 메시지로 출력
+def extract_claude_text(response, task_name="Claude API"):
+    text_blocks = []
+    block_types = []
+
+    for block in response.content:
+        block_type = getattr(block, "type", None)
+        block_types.append(block_type)
+
+        if block_type == "text":
+            text = getattr(block, "text", None)
+
+            if text:
+                text_blocks.append(text)
+
+    if not text_blocks:
+        raise RuntimeError(
+            f"{task_name}: No text block returned. "
+            f"stop_reason={response.stop_reason}, "
+            f"content_block_types={block_types}"
+        )
+
+    return "\n".join(text_blocks)
+
+
 
 def manage_context_window(messages, max_recent=15):
     if len(messages) <= max_recent:
@@ -193,7 +218,10 @@ def manage_context_window(messages, max_recent=15):
         messages=[{"role": "user", "content": summary_prompt}]
     )
 
-    summary = response.content[0].text
+    summary = extract_claude_text(
+    response,
+    task_name="Conversation Summary"
+    )
     return recent_messages, summary
 
 def get_ai_response(messages, user_id):
@@ -216,7 +244,10 @@ def get_ai_response(messages, user_id):
         system=system_prompt,
         messages=recent_messages
     )
-    return response.content[0].text
+    return extract_claude_text(
+    response,
+    task_name="Main AI Response"
+    )
 
 # ── 대화 자동 저장 (내용 보존용 목적) ────────────────────────────────
 
@@ -287,7 +318,10 @@ def auto_summarize_and_save(messages, user_id):
             messages=[{"role": "user", "content": summary_prompt}]
         )
 
-        raw_text = response.content[0].text.strip()
+        raw_text = extract_claude_text(
+            response,
+            task_name="Session Analysis"
+        ).strip() # 모든 claude 응답의 텍스트 추출 담당
 
         if raw_text.startswith("```"):
             lines = raw_text.split("\n")
