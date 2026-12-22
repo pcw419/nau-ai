@@ -188,7 +188,7 @@ def manage_context_window(messages, max_recent=15):
 {old_text}"""
 
     response = client.messages.create(
-        model="claude-sonnet-4-5",
+        model="claude-sonnet-5-5",
         max_tokens=500,
         messages=[{"role": "user", "content": summary_prompt}]
     )
@@ -211,7 +211,7 @@ def get_ai_response(messages, user_id):
 """
 
     response = client.messages.create(
-        model="claude-sonnet-4-5",
+        model="claude-sonnet-5-5",
         max_tokens=8096,
         system=system_prompt,
         messages=recent_messages
@@ -282,7 +282,7 @@ def auto_summarize_and_save(messages, user_id):
 
     try:
         response = client.messages.create(
-            model="claude-sonnet-4-5",
+            model="claude-sonnet-5-5",
             max_tokens=1024,
             messages=[{"role": "user", "content": summary_prompt}]
         )
